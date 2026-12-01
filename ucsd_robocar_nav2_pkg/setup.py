@@ -31,6 +31,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'field_grid_mapper = ucsd_robocar_nav2_pkg.field_grid_mapper:main',
         ],
     },
 )
