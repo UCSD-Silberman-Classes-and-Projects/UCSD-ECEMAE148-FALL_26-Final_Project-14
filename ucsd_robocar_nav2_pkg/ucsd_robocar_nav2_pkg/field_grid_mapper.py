@@ -4,8 +4,8 @@
 import os
 import csv
 import json
-import math
 import time
+import math
 
 import rclpy
 from rclpy.node import Node
@@ -14,276 +14,320 @@ from sensor_msgs.msg import Imu
 from vision_msgs.msg import Detection2DArray
 
 
-CLASS_CODES = {
-    'upright_cone': 1,
-    'fallen_cone': 2,
-    'golf_ball': 3,
+# YOLO class IDs from config.json
+# Grid values:
+# 0 = no object / unvisited
+# 1 = upright cone
+# 2 = fallen cone
+# 3 = golf ball
+
+CLASS_ID_TO_GRID = {
+    "0": 1,
+    "upright_cone": 1,
+    "1": 2,
+    "fallen_cone": 2,
+    "2": 3,
+    "golf_ball": 3,
 }
 
-# Priority when multiple objects appear in one cell
-PRIORITY = {0: 0, 1: 1, 3: 2, 2: 3}
+# Priority when multiple objects are detected in one cell.
+# Fallen cone > golf ball > upright cone
+PRIORITY = {
+    0: 0,
+    1: 1,
+    3: 2,
+    2: 3,
+}
 
 
 class FieldGridMapper(Node):
 
     def __init__(self):
-        super().__init__('field_grid_mapper')
+        super().__init__("field_grid_mapper")
 
-        self.declare_parameter('imu_topic', '/oak/imu/data')
-        self.declare_parameter(
-            'detection_topic', '/oak/nn/detections'
-        )
-        self.declare_parameter('speed_mps', 0.5)
-        self.declare_parameter('gyro_z_sign', 1.0)
-        self.declare_parameter('cell_size', 1.0)
-        self.declare_parameter('confidence_threshold', 0.5)
-        self.declare_parameter(
-            'output_dir', os.path.expanduser('~/walle_output')
+        # Parameters
+        self.declare_parameter("imu_topic", "/imu")
+        self.declare_parameter("detection_topic", "/walle/detections")
+        self.declare_parameter("speed_mps", 0.5)
+        self.declare_parameter("cell_size", 1.0)
+        self.declare_parameter("confidence_threshold", 0.60)
+        self.declare_parameter("gyro_axis", "z")
+        self.declare_parameter("calibration_seconds", 2.0)
+
+        self.imu_topic = self.get_parameter(
+            "imu_topic").value
+
+        self.detection_topic = self.get_parameter(
+            "detection_topic").value
+
+        self.speed = float(self.get_parameter(
+            "speed_mps").value)
+
+        self.cell_size = float(self.get_parameter(
+            "cell_size").value)
+
+        self.confidence_threshold = float(
+            self.get_parameter("confidence_threshold").value
         )
 
-        self.speed = float(self.get_parameter('speed_mps').value)
-        self.gyro_sign = float(
-            self.get_parameter('gyro_z_sign').value
-        )
-        self.cell_size = float(
-            self.get_parameter('cell_size').value
-        )
-        self.threshold = float(
-            self.get_parameter('confidence_threshold').value
+        self.gyro_axis = self.get_parameter(
+            "gyro_axis").value
+
+        self.calibration_seconds = float(
+            self.get_parameter("calibration_seconds").value
         )
 
-        self.output_dir = os.path.expanduser(
-            self.get_parameter('output_dir').value
-        )
-        os.makedirs(self.output_dir, exist_ok=True)
+        if self.speed < 0 or self.cell_size <= 0:
+            raise ValueError("Speed must be nonnegative and cell size positive.")
 
-        # Position and heading start at the origin
+        if self.gyro_axis not in ("x", "y", "z"):
+            raise ValueError("gyro_axis must be x, y, or z.")
+
+        # Initial robot position and heading
         self.x = 0.0
         self.y = 0.0
         self.theta = 0.0
 
-        self.last_time = None
+        # Timing
+        self.last_imu_time = None
+        self.start_time = time.monotonic()
 
-        # Estimate gyro bias during initial stationary period
+        # Gyroscope bias calibration
         self.calibration_samples = []
-        self.calibration_start = time.monotonic()
         self.gyro_bias = 0.0
         self.calibrated = False
 
-        # Grid indexed by (column, row)
+        # Grid starts at origin
         self.grid = {(0, 0): 0}
-        self.last_cell = (0, 0)
 
-        imu_topic = self.get_parameter('imu_topic').value
-        detection_topic = self.get_parameter(
-            'detection_topic'
-        ).value
-
+        # ROS subscriptions
         self.imu_sub = self.create_subscription(
-            Imu, imu_topic, self.imu_callback, 50
+            Imu,
+            self.imu_topic,
+            self.imu_callback,
+            10
         )
 
         self.detection_sub = self.create_subscription(
             Detection2DArray,
-            detection_topic,
+            self.detection_topic,
             self.detection_callback,
             10
         )
 
-        self.get_logger().info('WALLE mapper initialized')
-        self.get_logger().info('Starting position: (0, 0)')
         self.get_logger().info(
-            'Keep the car stationary for 2 seconds!'
+            f"Mapper started. IMU: {self.imu_topic}, "
+            f"detections: {self.detection_topic}"
         )
 
-    def current_cell(self):
-        col = math.floor(self.x / self.cell_size)
-        row = math.floor(self.y / self.cell_size)
-        return col, row
+        self.get_logger().info(
+            "Keep the car stationary during gyro calibration."
+        )
+
+    def get_gyro_rate(self, msg):
+        """Get angular velocity from the selected IMU axis."""
+
+        return float(getattr(
+            msg.angular_velocity,
+            self.gyro_axis
+        ))
 
     def imu_callback(self, msg):
 
         now = time.monotonic()
+        angular_rate = self.get_gyro_rate(msg)
 
-        # Collect stationary gyro samples to estimate bias
+        # Calibrate gyro bias while stationary
         if not self.calibrated:
 
-            self.calibration_samples.append(
-                msg.angular_velocity.z
-            )
+            if now - self.start_time < self.calibration_seconds:
+                self.calibration_samples.append(angular_rate)
+                return
 
-            if now - self.calibration_start >= 2.0:
-
-                self.gyro_bias = sum(
-                    self.calibration_samples
-                ) / len(self.calibration_samples)
-
-                self.calibrated = True
-                self.last_time = now
-
-                self.get_logger().info(
-                    f'Gyro calibrated. Bias: {self.gyro_bias:.5f}'
+            if not self.calibration_samples:
+                self.get_logger().warning(
+                    "No IMU samples collected during calibration."
                 )
+                return
 
+            self.gyro_bias = sum(
+                self.calibration_samples
+            ) / len(self.calibration_samples)
+
+            self.calibrated = True
+            self.last_imu_time = now
+
+            self.get_logger().info(
+                f"Gyro calibration complete. "
+                f"Bias: {self.gyro_bias:.5f} rad/s"
+            )
             return
 
-        dt = now - self.last_time
-        self.last_time = now
+        # Calculate elapsed time
+        dt = now - self.last_imu_time
+        self.last_imu_time = now
 
-        if dt <= 0 or dt > 0.2:
+        if dt <= 0 or dt > 1.0:
             return
 
-        old_x, old_y = self.x, self.y
+        # Correct gyro bias
+        yaw_rate = angular_rate - self.gyro_bias
 
-        # Correct gyro bias and integrate heading
-        omega = (
-            msg.angular_velocity.z - self.gyro_bias
-        ) * self.gyro_sign
+        # Integrate heading
+        self.theta += yaw_rate * dt
 
-        self.theta += omega * dt
-
-        # Integrate constant forward velocity
+        # Integrate position assuming constant forward speed
         self.x += self.speed * math.cos(self.theta) * dt
         self.y += self.speed * math.sin(self.theta) * dt
 
-        # Mark cells crossed between updates
-        distance = math.hypot(
-            self.x - old_x, self.y - old_y
-        )
+        # Record the current cell
+        cell = self.get_current_cell()
+        self.grid.setdefault(cell, 0)
 
-        steps = max(1, math.ceil(distance / 0.05))
+    def get_current_cell(self):
+        """Convert estimated position into grid coordinates."""
 
-        for i in range(steps + 1):
+        col = math.floor(self.x / self.cell_size)
+        row = math.floor(self.y / self.cell_size)
 
-            f = i / steps
-            px = old_x + f * (self.x - old_x)
-            py = old_y + f * (self.y - old_y)
-
-            cell = (
-                math.floor(px / self.cell_size),
-                math.floor(py / self.cell_size)
-            )
-
-            self.grid.setdefault(cell, 0)
-
-        # Log cell transitions
-        cell = self.current_cell()
-
-        if cell != self.last_cell:
-            self.get_logger().info(
-                f'Entered cell {cell} | '
-                f'Position: ({self.x:.2f}, {self.y:.2f})'
-            )
-            self.last_cell = cell
+        return (col, row)
 
     def detection_callback(self, msg):
 
         if not self.calibrated:
             return
 
-        cell = self.current_cell()
-
-        current_code = self.grid.get(cell, 0)
+        cell = self.get_current_cell()
 
         for detection in msg.detections:
 
-            if not detection.results:
-                continue
+            for result in detection.results:
 
-            result = detection.results[0]
+                class_id = str(
+                    result.hypothesis.class_id
+                )
 
-            label = result.hypothesis.class_id.lower().strip()
-            confidence = result.hypothesis.score
+                confidence = float(
+                    result.hypothesis.score
+                )
 
-            if confidence < self.threshold:
-                continue
+                if confidence < self.confidence_threshold:
+                    continue
 
-            code = CLASS_CODES.get(label, 0)
+                grid_value = CLASS_ID_TO_GRID.get(class_id)
 
-            if code == 0:
-                continue
+                if grid_value is None:
+                    self.get_logger().warning(
+                        f"Unknown YOLO class ID: {class_id}"
+                    )
+                    continue
 
-            if PRIORITY[code] > PRIORITY[current_code]:
+                previous_value = self.grid.get(cell, 0)
 
-                current_code = code
-                self.grid[cell] = code
+                # Preserve the higher-priority detection
+                if PRIORITY[grid_value] > PRIORITY[previous_value]:
+                    self.grid[cell] = grid_value
 
-            self.get_logger().info(
-                f'{label}: cell={cell}, '
-                f'code={code}, confidence={confidence:.2f}'
-            )
+                self.get_logger().info(
+                    f"Detected {class_id}, "
+                    f"confidence={confidence:.2f}, "
+                    f"cell={cell}, "
+                    f"grid value={self.grid[cell]}"
+                )
 
-    def save_results(self):
+    def save_map(self):
+
+        output_dir = os.path.expanduser("~/walle_output")
+        os.makedirs(output_dir, exist_ok=True)
 
         csv_path = os.path.join(
-            self.output_dir, 'field_condition_map.csv'
+            output_dir, "field_condition_map.csv"
         )
 
-        with open(csv_path, 'w', newline='') as f:
+        json_path = os.path.join(
+            output_dir, "field_condition_map.json"
+        )
+
+        if not self.grid:
+            self.get_logger().warning("Grid is empty.")
+            return
+
+        min_col = min(c for c, r in self.grid)
+        max_col = max(c for c, r in self.grid)
+        min_row = min(r for c, r in self.grid)
+        max_row = max(r for c, r in self.grid)
+
+        # Save rectangular CSV grid
+        with open(csv_path, "w", newline="") as f:
 
             writer = csv.writer(f)
+
             writer.writerow([
-                'column', 'row', 'condition'
+                "row/y",
+                *range(min_col, max_col + 1)
             ])
 
-            for (col, row), code in sorted(self.grid.items()):
-                writer.writerow([col, row, code])
+            for row in range(max_row, min_row - 1, -1):
 
-        cols = [c for c, r in self.grid]
-        rows = [r for c, r in self.grid]
+                values = [
+                    self.grid.get((col, row), 0)
+                    for col in range(min_col, max_col + 1)
+                ]
 
-        matrix = []
+                writer.writerow([row, *values])
 
-        for row in range(max(rows), min(rows) - 1, -1):
-
-            matrix.append([
-                self.grid.get((col, row), 0)
-                for col in range(min(cols), max(cols) + 1)
-            ])
-
-        data = {
-            'cell_size_m': self.cell_size,
-            'final_position': {
-                'x': self.x,
-                'y': self.y,
-                'heading_rad': self.theta
+        # Save JSON with position and metadata
+        output = {
+            "cell_size_m": self.cell_size,
+            "initial_position": [0.0, 0.0],
+            "final_position": [self.x, self.y],
+            "final_heading_rad": self.theta,
+            "grid": {
+                f"{col},{row}": value
+                for (col, row), value in self.grid.items()
             },
-            'grid': matrix,
-            'cells': {
-                f'{c},{r}': value
-                for (c, r), value in self.grid.items()
+            "class_values": {
+                "0": "no object / unvisited",
+                "1": "upright_cone",
+                "2": "fallen_cone",
+                "3": "golf_ball"
             }
         }
 
-        json_path = os.path.join(
-            self.output_dir, 'field_condition_map.json'
-        )
-
-        with open(json_path, 'w') as f:
-            json.dump(data, f, indent=4)
+        with open(json_path, "w") as f:
+            json.dump(output, f, indent=4)
 
         self.get_logger().info(
-            f'Saved map to {self.output_dir}'
+            f"Saved CSV: {csv_path}"
+        )
+
+        self.get_logger().info(
+            f"Saved JSON: {json_path}"
         )
 
     def destroy_node(self):
-        self.save_results()
+        self.save_map()
         super().destroy_node()
 
 
 def main(args=None):
 
     rclpy.init(args=args)
+
     node = FieldGridMapper()
 
     try:
         rclpy.spin(node)
+
     except KeyboardInterrupt:
-        pass
+        node.get_logger().info("Stopping WALLE mapper.")
+
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

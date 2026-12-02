@@ -31,7 +31,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'oak_yolo_publisher = ucsd_robocar_nav2_pkg.oak_yolo_publisher:main',
             'field_grid_mapper = ucsd_robocar_nav2_pkg.field_grid_mapper:main',
+            
         ],
     },
 )
