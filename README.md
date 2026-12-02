@@ -4,38 +4,38 @@ MAE/ECE 148 Final Project, Team 14
 Building an Autonmously Field Inspection Robot. 
 Using ROS2 Jazzy Docker Image given in class. 
 _________
-Copy and paste the files ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/field_grid_mapper.py \
-- subscribes to IMU, YOLO detections on /walle/detections\
-- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.\
+Copy and paste the files ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/field_grid_mapper.py 
+- subscribes to IMU, YOLO detections on /walle/detections
+- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.
 
-oak_yolo_publisher.py\
-- launches the camera with YOLO model \
-- make sure to set camera = MOCK when running python manage.py in the first terminal \
+oak_yolo_publisher.py
+- launches the camera with YOLO model 
+- make sure to set camera = MOCK when running python manage.py in the first terminal 
 
 Update the files setup.py and package.xml
 
-sudo apt install ros-humble-vision-msgs \
-cd /home/projects/ros2_ws \
-build_ros2 \
+sudo apt install ros-humble-vision-msgs 
+cd /home/projects/ros2_ws 
+build_ros2 
 _________
 ssh pi@ucsdrobocar-148-14.local
 
-mkdir -p ~/walle/models \
-in mac:  \
-scp ~/Downloads/best.rvc2.tar.xz \
+mkdir -p ~/walle/models 
+in mac:  
+scp ~/Downloads/best.rvc2.tar.xz 
 
-pi@ucsdrobocar-148-14.local:~/walle/models/ \
-intended model file path inside Docker: \ 
-/home/projects/walle/models/best.rvc2.tar.xz \
+pi@ucsdrobocar-148-14.local:~/walle/models/ 
+intended model file path inside Docker: 
+/home/projects/walle/models/best.rvc2.tar.xz 
 
 _________
 
-Inside Docker Container: (instead of GPS to estimate position) \
+Inside Docker Container: (instead of GPS to estimate position) 
 cd /home/projects/ros2_ws
 
-build_ros2 \
-start camera/YOLO and DonkeyCar driving controller as usual \
-source_ros2 \
+build_ros2 
+start camera/YOLO and DonkeyCar driving controller as usual 
+source_ros2 
 
 ros2 run ucsd_robocar_nav2_pkg field_grid_mapper \
   --ros-args \
