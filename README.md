@@ -7,6 +7,7 @@ _________
 Copy and paste the files ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/field_grid_mapper.py \
 - subscribes to IMU, YOLO detections on /walle/detections\
 - integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.\
+
 oak_yolo_publisher.py\
 - launches the camera with YOLO model \
 - make sure to set camera = MOCK when running python manage.py in the first terminal \
@@ -20,6 +21,7 @@ ssh pi@ucsdrobocar-148-14.local
 mkdir -p ~/walle/models
 in mac: 
 scp ~/Downloads/best.rvc2.tar.xz \
+
 pi@ucsdrobocar-148-14.local:~/walle/models/
 intended model file path inside Docker: 
 /home/projects/walle/models/best.rvc2.tar.xz
