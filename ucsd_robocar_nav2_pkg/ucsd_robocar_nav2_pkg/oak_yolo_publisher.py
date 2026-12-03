@@ -84,6 +84,13 @@ class OakYoloPublisher(Node):
             class_id = int(detection.label)
             confidence = float(detection.confidence)
 
+            node.get_logger().info(
+                f"RAW YOLO OUTPUT: "
+                f"class_id={class_id}, "
+                f"confidence={confidence:.3f}, "
+                f"expected_class={CLASS_NAMES[class_id] if 0 <= class_id < len(CLASS_NAMES) else 'unknown'}"
+            )
+
             if confidence < self.confidence_threshold:
                 continue
 
@@ -174,7 +181,6 @@ def main(args=None):
             camera,
             archive,
             fps=15.0,
-            resizeMode=dai.ImgResizeMode.LETTERBOX
         )
 
         detection_node.setConfidenceThreshold(
