@@ -7,10 +7,12 @@ _________
 Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:  
 **field_grid_mapper.py** 
 - subscribes to IMU topic /oak/imu/data and YOLO detections on topic /walle/detections. 
-- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.  
+- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.
+
 **oak_yolo_publisher.py** 
 - launches the camera with YOLO model  
 - make sure to set camera = MOCK when running python manage.py in the first terminal   
+
 Locate and modify the following 2 files:   
 **setup.py** and **package.xml** 
 Ensure that the converted detection model exists at /home/projects/walle/models/best.rvc2.tar.xz inside Docker.
@@ -129,7 +131,8 @@ ros2 topic echo /walle/detections --once
 
 
 ## References: 
-Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
-YOLO AI Detection model trained on RoboFlow
+- Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
+- YOLO AI Detection model trained on RoboFlow
+- ChatGPT used in code generation
 
 
