@@ -2,19 +2,18 @@
 MAE/ECE 148 Final Project, Team 14
 
 Building an Autonmously Field Inspection Robot. 
-Using ROS2 Jazzy Docker Image given in class. 
+Using ROS2 Jazzy Docker Image given in class. Code written and tested by Grace X. 
 _________
-Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:
-**field_grid_mapper.py**
-- subscribes to IMU topic /oak/imu/data and YOLO detections on topic /walle/detections
-- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.
-**oak_yolo_publisher.py**
-- launches the camera with YOLO model 
-- make sure to set camera = MOCK when running python manage.py in the first terminal 
-Locate and update the following 2 files: 
-**setup.py** and **package.xml**
-Ensure that the converted detection model exists at /home/projects/walle/models/best.rvc2.tar.xz
-inside Docker.
+Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:  
+**field_grid_mapper.py** 
+- subscribes to IMU topic /oak/imu/data and YOLO detections on topic /walle/detections. 
+- integrates estimated postion and updates the grid. saves grid as CSV and JSON when Ctrl+C.  
+**oak_yolo_publisher.py** 
+- launches the camera with YOLO model  
+- make sure to set camera = MOCK when running python manage.py in the first terminal   
+Locate and modify the following 2 files:   
+**setup.py** and **package.xml** 
+Ensure that the converted detection model exists at /home/projects/walle/models/best.rvc2.tar.xz inside Docker.
 
 ```
 ssh pi@ucsdrobocar-148-#.local
@@ -27,7 +26,7 @@ docker exec -it \
 source_ros2
 build_ros2
 ```
-_________
+
 ## Terminal 1
 ### Directions for running
 ```
@@ -45,7 +44,7 @@ save the config file, then drive the car (can be replaced with autonomous naviga
 python3 manage.py drive
 ```
 This terminal will allow the user to manually drive the car through the intended inspection field. It will not launch the camera. The camera will be launched in the second terminal. 
-_________
+
 ## Terminal 2
 ### Directions for running
 ```
@@ -56,7 +55,7 @@ ros2 topic echo /oak/imu/data --once
 ros2 topic echo /walle/detections --once
 ```
 This terminal launches the oak_yolo_publisher.py and publishes the IMU and detection data from the Oak D Lite camera. 
-_________
+
 ## Terminal 3 (Not tested yet!)
 ### Directions for running
 ```
@@ -89,7 +88,6 @@ AI based detection on OAK-D camera: train model to identify upright cones, falle
 Condition mapping: start with empty map; associate detections with GPS locations and update a spatial grid with numbers corresponding to object & condition
 if cone obstructs planned path, record condition and return to starting point as route cannot be safely completed. 
 At the end of trip, returns grid map with values correctly describing the condition of the field
-_________
 
 ### To do so, package will:
 process image data from OAD-D Lite camera and when object of interest is detected, return a specific number. e.g.
@@ -101,21 +99,21 @@ Robocar makes it way through all grid cells through a predetermined path. At the
 _________
 
 #### Example of a 2x2 grid with the field divided into 4:
-_________
+
 ##### Initial condition map:
-_________
+
 |_0_|_0_|   
 |_0_|_0_|  
 
-_________
+
 ##### Final condition map:
-_________
+
 |_1_|_2_|   
 |_3_|_1_|
-_________
+
 
 Where upright cone is detected in 2 places, 1 fallen cone is detected in top right, and a golf ball detected in bottom left.   
-_________
+
 ## Troubleshooting
 After launching the oak_yolo_publisher, check that the following ros topics exist:
 ```
@@ -133,4 +131,5 @@ ros2 topic echo /walle/detections --once
 ## References: 
 Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
 YOLO AI Detection model trained on RoboFlow
+
 
