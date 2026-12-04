@@ -19,6 +19,11 @@ inside Docker.
 ```
 ssh pi@ucsdrobocar-148-#.local
 docker start robocar_team#
+docker cp ~/.Xauthority robocar_team14:/tmp/.Xauthority
+docker exec -it \
+  -e DISPLAY=$DISPLAY \
+  -e XAUTHORITY=/tmp/.Xauthority \
+  robocar_team# bash
 source_ros2
 build_ros2
 ```
@@ -30,9 +35,12 @@ cd ~/mycar
 nano ~/mycar/myconfig.py
 ```
 Inside config, ensure the following: 
+```
 CAMERA_TYPE = "MOCK"
 USE_JOYSTICK_AS_DEFAULT = True 
 AUTO_RECORD_ON_THROTTLE = False
+```
+save the config file, then drive the car (can be replaced with autonomous navigation)
 ```
 python3 manage.py drive
 ```
@@ -107,9 +115,22 @@ _________
 _________
 
 Where upright cone is detected in 2 places, 1 fallen cone is detected in top right, and a golf ball detected in bottom left.   
+_________
+## Troubleshooting
+After launching the oak_yolo_publisher, check that the following ros topics exist:
+```
+/oak/imu/data
+/walle/detections
+```
+With the code:
+```
+ros2 topic list -t
+ros2 topic echo /oak/imu/data --once
+ros2 topic echo /walle/detections --once
+```
 
 
-References: 
+## References: 
 Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
 YOLO AI Detection model trained on RoboFlow
 
