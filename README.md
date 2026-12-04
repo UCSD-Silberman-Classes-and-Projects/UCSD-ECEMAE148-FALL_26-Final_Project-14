@@ -117,6 +117,7 @@ _________
 Where upright cone is detected in 2 places, 1 fallen cone is detected in top right, and a golf ball detected in bottom left.   
 
 ## Troubleshooting
+#### Topic doesn't exist / doesn't detect condition:
 After launching the oak_yolo_publisher, check that the following ros topics exist:
 ```
 /oak/imu/data
@@ -128,7 +129,16 @@ ros2 topic list -t
 ros2 topic echo /oak/imu/data --once
 ros2 topic echo /walle/detections --once
 ```
-
+#### Robot doesn't move:
+Double check controller is connected with 
+```
+bluetoothctl
+```
+and ensure that the config file is modified. 
+#### Cannot open camera / camera doesn't exist:
+- ensure that DonkeyCar config has camera set as MOCK. Only one terminal (oak_yolo_publisher) should open and operate the camera
+- ensure that the camera is connected by a blue usb to the blue usb port on rpi. This ensures that the large amounts of data can be processed by rpi.
+- 
 
 ## References: 
 - Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
