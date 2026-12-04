@@ -46,7 +46,7 @@ class FieldGridMapper(Node):
         super().__init__("field_grid_mapper")
 
         # Parameters
-        self.declare_parameter("imu_topic", "/imu")
+        self.declare_parameter("imu_topic", "/oak/imu/data")
         self.declare_parameter("detection_topic", "/walle/detections")
         self.declare_parameter("speed_mps", 0.5)
         self.declare_parameter("cell_size", 1.0)
@@ -90,7 +90,7 @@ class FieldGridMapper(Node):
 
         # Timing
         self.last_imu_time = None
-        self.start_time = time.monotonic()
+        self.calibration_start_time = None
 
         # Gyroscope bias calibration
         self.calibration_samples = []
@@ -140,7 +140,13 @@ class FieldGridMapper(Node):
         # Calibrate gyro bias while stationary
         if not self.calibrated:
 
-            if now - self.start_time < self.calibration_seconds:
+            if self.calibration_start_time is None:
+                self.calibration_start_time = now
+                self.get_logger().info(
+                    "Starting gyro calibration. Keep the car stationary."
+                )
+
+            if now - self.calibration_start_time < self.calibration_seconds:
                 self.calibration_samples.append(angular_rate)
                 return
 

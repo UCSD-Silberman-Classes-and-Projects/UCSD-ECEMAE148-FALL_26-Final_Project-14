@@ -5,6 +5,7 @@ import os
 
 import depthai as dai
 import rclpy
+from sensor_msgs.msg import Imu
 
 from rclpy.node import Node
 from vision_msgs.msg import (
@@ -69,6 +70,12 @@ class OakYoloPublisher(Node):
             f"{self.detection_topic}"
         )
 
+        self.imu_publisher = self.create_publisher(
+            Imu,
+            "/oak/imu/data",
+            50
+        )
+
     def publish_detections(self, oak_detections):
 
         ros_array = Detection2DArray()
@@ -84,7 +91,7 @@ class OakYoloPublisher(Node):
             class_id = int(detection.label)
             confidence = float(detection.confidence)
 
-            node.get_logger().info(
+            self.get_logger().info(
                 f"RAW YOLO OUTPUT: "
                 f"class_id={class_id}, "
                 f"confidence={confidence:.3f}, "
@@ -139,6 +146,34 @@ class OakYoloPublisher(Node):
 
         self.publisher.publish(ros_array)
 
+    def publish_imu(self, imu_data):
+
+        for packet in imu_data.packets:
+
+            msg = Imu()
+
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.header.frame_id = "oak_imu_frame"
+
+            # We are not publishing orientation estimates.
+            msg.orientation_covariance[0] = -1.0
+
+            accel = packet.acceleroMeter
+            gyro = packet.gyroscope
+
+            # Accelerometer: m/s^2
+            msg.linear_acceleration.x = float(accel.x)
+            msg.linear_acceleration.y = float(accel.y)
+            msg.linear_acceleration.z = float(accel.z)
+
+            # Gyroscope: rad/s
+            msg.angular_velocity.x = float(gyro.x)
+            msg.angular_velocity.y = float(gyro.y)
+            msg.angular_velocity.z = float(gyro.z)
+
+            self.imu_publisher.publish(msg)
+
+
 
 def main(args=None):
 
@@ -165,6 +200,28 @@ def main(args=None):
 
         # Create DepthAI pipeline
         pipeline = dai.Pipeline()
+
+        # Initialize the OAK-D onboard IMU
+        imu_node = pipeline.create(dai.node.IMU)
+
+        # Enable accelerometer and gyroscope at 200 Hz
+        imu_node.enableIMUSensor(
+            [
+                dai.IMUSensor.ACCELEROMETER_RAW,
+                dai.IMUSensor.GYROSCOPE_RAW
+            ],
+            200
+        )
+
+        # Send small batches to the host
+        imu_node.setBatchReportThreshold(1)
+        imu_node.setMaxBatchReports(10)
+
+        # Create IMU output queue
+        imu_queue = imu_node.out.createOutputQueue(
+            maxSize=50,
+            blocking=False
+        )
 
         # Initialize OAK-D RGB camera
         camera = pipeline.create(
@@ -219,6 +276,11 @@ def main(args=None):
                 oak_detections = detection_queue.get()
 
                 node.publish_detections(oak_detections)
+
+            # process IMU measurements:
+            while imu_queue.has():
+                imu_data = imu_queue.get()
+                node.publish_imu(imu_data)
 
             rclpy.spin_once(
                 node,
