@@ -14,7 +14,7 @@ Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:
 - make sure to set camera = MOCK when running python manage.py in the first terminal   
 
 Locate and modify the following 2 files:   
-**setup.py** and **package.xml** 
+**setup.py** and **package.xml**   
 Ensure that the converted detection model exists at /home/projects/walle/models/best.rvc2.tar.xz inside Docker.
 
 ```
