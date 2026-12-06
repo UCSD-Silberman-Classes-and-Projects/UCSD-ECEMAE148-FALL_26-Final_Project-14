@@ -70,12 +70,9 @@ source_ros2
 
 ros2 run ucsd_robocar_nav2_pkg field_grid_mapper \
   --ros-args \
-  -p imu_topic:=/oak/imu/data \
-  -p detection_topic:=/walle/detections \
   -p speed_mps:=0.5 \
   -p cell_size:=1.0 \
-  -p confidence_threshold:=0.60 \
-  -p gyro_axis:=z
+  -p confidence_threshold:=0.5
 ```
 Expect:
 WALLE Field Grid Mapper started
@@ -84,9 +81,16 @@ Detection topic: /oak/nn/detections
 Initial position: (0, 0)
 
 Output saved in:
+'''
 ~/walle_output/
     field_condition_map.csv
     field_condition_map.json
+'''
+View spatial map with
+'''
+cat ~/walle_output/field_condition_map.csv
+'''
+
 _________
 ## Package will accomplish the following: 
 AI based detection on OAK-D camera: train model to identify upright cones, fallen cones, golf ball
