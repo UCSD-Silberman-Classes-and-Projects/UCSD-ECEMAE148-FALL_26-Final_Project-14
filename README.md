@@ -15,8 +15,13 @@ Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:
 
 Locate and modify the following 2 files:   
 **setup.py** and **package.xml**   
-Ensure that the converted detection model exists at /home/projects/walle/models/best.rvc2.tar.xz inside Docker.
-
+Ensure that the converted detection model best.rvc2.tar.xz exists at /home/projects/walle/models/best.rvc2.tar.xz inside Docker. Download the file best.rvc2.tar.xz 
+```
+mkdir -p ~/walle/models
+scp ~/Downloads/best.rvc2.tar.xz \
+pi@ucsdrobocar-148-14.local:~/walle/models/
+```
+Instructions for activating Docker, required for running terminal 2 and 3:
 ```
 ssh pi@ucsdrobocar-148-#.local
 docker start robocar_team#
@@ -149,7 +154,7 @@ and ensure that the config file is modified.
 
 ## References: 
 - Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
-- YOLO AI Detection model trained on RoboFlow
-- ChatGPT used in code generation
+- YOLO AI Detection model trained on RoboFlow by Amelie T
+- ChatGPT used in code generation: formatting ROS nodes, interpreting IMU/detection data from the ros topics and integrating camera capabilities into the files. 
 
 
