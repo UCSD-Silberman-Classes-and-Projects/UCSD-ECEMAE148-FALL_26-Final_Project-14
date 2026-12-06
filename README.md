@@ -66,7 +66,7 @@ ros2 topic echo /walle/detections --once
 ```
 This terminal launches the oak_yolo_publisher.py and publishes the IMU and detection data from the Oak D Lite camera. 
 
-## Terminal 3 (Not tested yet!)
+## Terminal 3
 ### Directions for running
 ```
 cd /home/projects/ros2_ws
@@ -95,7 +95,6 @@ View spatial map with
 '''
 cat ~/walle_output/field_condition_map.csv
 '''
-
 _________
 ## Package will accomplish the following: 
 AI based detection on OAK-D camera: train model to identify upright cones, fallen cones, golf ball
@@ -150,7 +149,12 @@ and ensure that the config file is modified.
 #### Cannot open camera / camera doesn't exist:
 - ensure that DonkeyCar config has camera set as MOCK. Only one terminal (oak_yolo_publisher) should open and operate the camera
 - ensure that the camera is connected by a blue usb to the blue usb port on rpi. This ensures that the large amounts of data can be processed by rpi.
-- 
+
+#### Spatial map doesn't match the actual condition
+- The robot's initial position is the origin, with its forward direction being +y and its right being +x.
+- The code assumes that the robot moves at a constant velocity (this parameter can be adjusted; the default is 0.5 m/s). Hence, if the robot deviates from a constant velocity specified in the code, it will not generate a correct condition map as the localization would be off. 
+- Try to drive the robot at a constant velocity that matches what you specified in the code.
+- Alternate ways of localizing involves using the GPS which would then allow you to drive at the pace you want, as the GPS gives you the (x,y) location direction. This is only for outdoor condition mapping, and places strict requirements on the GPS used and its accuracy out in the field. For these reasons, this package doesn't include GPS autonomous navigation. 
 
 ## References: 
 - Package used in completing ROS laps (PID control + camera to ensure car stays to the right of center yellow line on track): docker pull ghcr.io/ucsd-silberman-classes-and-projects/ucsd_robocar:stable
