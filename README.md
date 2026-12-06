@@ -31,7 +31,10 @@ build_ros2
 
 ## Terminal 1
 ### Directions for running
+No need to enter Docker for this terminal.
 ```
+conda deactivate
+source ~/env/bin/activate
 cd ~/mycar
 nano ~/mycar/myconfig.py
 ```
@@ -93,9 +96,9 @@ At the end of trip, returns grid map with values correctly describing the condit
 
 ### To do so, package will:
 process image data from OAD-D Lite camera and when object of interest is detected, return a specific number. e.g.
-- Upright cone: return 1
-- Fallen cone: return 2
-- Golf ball: return 3
+- Upright cone: return 1 (detected class = 0)
+- Fallen cone: return 2 (detected class = 1)
+- Golf ball: return 3 (detected class = 2)
 Robocar starts at the corner of a square field and divide the field into grids. Initialize all grid cell value at 0. Within each grid cell that the robocar visits, it will save a number for that grid cell depending on what the camera detected. 
 Robocar makes it way through all grid cells through a predetermined path. At the last grid cell, it will return a "condition map" in which all grid cells have updated values.
 _________
