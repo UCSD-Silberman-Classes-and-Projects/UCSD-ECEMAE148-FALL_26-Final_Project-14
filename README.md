@@ -3,6 +3,7 @@ MAE/ECE 148 Final Project, Team 14
 
 Building an Autonmously Field Inspection Robot. 
 Using ROS2 Jazzy Docker Image given in class. Code written and tested by Grace X. 
+Video Demonstration: https://youtu.be/D9LbIpF8ws8 
 _________
 Locate the following 2 files in ucsd_robocar_nav2_pkg/ucsd_robocar_nav2_pkg/:  
 **field_grid_mapper.py** 
