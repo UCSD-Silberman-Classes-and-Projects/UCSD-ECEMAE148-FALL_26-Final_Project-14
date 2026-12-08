@@ -87,15 +87,15 @@ Detection topic: /oak/nn/detections
 Initial position: (0, 0)
 
 Output saved in:
-'''
+```
 ~/walle_output/
     field_condition_map.csv
     field_condition_map.json
-'''
+```
 View spatial map with
-'''
+```
 cat ~/walle_output/field_condition_map.csv
-'''
+```
 _________
 ## Package will accomplish the following: 
 AI based detection on OAK-D camera: train model to identify upright cones, fallen cones, golf ball
